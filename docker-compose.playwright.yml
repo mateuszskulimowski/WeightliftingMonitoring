@@ -1,0 +1,22 @@
+# E2E tests of the application, run by Support AI on its VM (E19). Laid over docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.playwright.yml up \
+#     --abort-on-container-exit --exit-code-from playwright
+# The "web" service of docker-compose.yml needs a healthcheck: the tests start once it is healthy.
+services:
+  playwright:
+    build:
+      context: .
+      dockerfile: docker/playwright.Dockerfile
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      BASE_URL: "http://web:80"
+      # Every report of a run in one folder (E19-S15): Support AI reads results.json from it after a run on its VM.
+      PLAYWRIGHT_JSON_OUTPUT_NAME: "/e2e/results/results.json"
+      PLAYWRIGHT_JUNIT_OUTPUT_NAME: "/e2e/results/junit.xml"
+      PLAYWRIGHT_HTML_OUTPUT_DIR: "/e2e/results/html-report"
+      PLAYWRIGHT_HTML_OPEN: "never"
+    volumes:
+      # The VM target's command sets E2E_RESULTS_DIR to a folder of the run's own; locally, ./e2e/results.
+      - ${E2E_RESULTS_DIR:-./e2e/results}:/e2e/results
