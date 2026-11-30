@@ -1,0 +1,30 @@
+services:
+  web:
+    image: mcr.microsoft.com/dotnet/sdk:9.0
+    working_dir: /src
+    volumes:
+      - .:/src
+      - /src/WeightliftingMonitoring.Api/bin
+      - /src/WeightliftingMonitoring.Api/obj
+      - ${FIREBASE_CREDENTIALS_FILE:-./weightlifting-monitoring-api/bin/Debug/net9.0/firebase-adminsdk.json}:/secrets/firebase-adminsdk.json:ro
+      # Program.cs reads "./firebase-adminsdk.json" relative to the working directory (/src)
+      - ${FIREBASE_CREDENTIALS_FILE:-./weightlifting-monitoring-api/bin/Debug/net9.0/firebase-adminsdk.json}:/src/firebase-adminsdk.json:ro
+    command: ["dotnet", "run", "--project", "WeightliftingMonitoring.Api/WeightliftingMonitoring.Api.csproj", "--no-launch-profile"]
+    environment:
+      ASPNETCORE_URLS: "http://+:80"
+      ASPNETCORE_ENVIRONMENT: "Development"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      GOOGLE_APPLICATION_CREDENTIALS: "/secrets/firebase-adminsdk.json"
+      # Program.cs dereferences the "allowedOrigins" setting with "!" at startup
+      allowedOrigins: "http://web:80,http://localhost:80"
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null --max-time 4 http://localhost:80/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+
+
+
